@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Danny Medical Genetics CBT</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f7f9fc;
+    margin: 0; padding: 0;
+  }
+  #app {
+    max-width: 700px;
+    margin: 20px auto;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
+    padding: 20px;
+  }
+  h1, h2 {
+    text-align: center;
+    color: #2c3e50;
+  }
+  .hidden {
+    display: none;
+  }
+  button {
+    background: #27ae60;
+    border: none;
+    color: white;
+    padding: 10px 18px;
+    margin: 5px 3px;
+    border-radius: 6px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  button:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+  }
+  .nav-buttons {
+    text-align: center;
+    margin-top: 15px;
+  }
+  .question {
+    margin-top: 20px;
+  }
+  .options label {
+    display: block;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .correct {
+    color: green;
+    font-weight: bold;
+  }
+  .wrong {
+    color: red;
+    font-weight: bold;
+  }
+  .explanation {
+    font-style: italic;
+    margin-top: 8px;
+  }
+  #timer {
+    font-weight: bold;
+    font-size: 1.3rem;
+    color: red;
+    text-align: center;
+  }
+  #leaderboard-list {
+    list-style: none;
+    padding-left: 0;
+  }
+  #leaderboard-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    font-weight: 600;
+  }
+  #nameMatricForm input {
+    padding: 10px;
+    font-size: 1rem;
+    margin: 5px 5px 15px 0;
+    width: calc(50% - 12px);
+    box-sizing: border-box;
+  }
+  #nameMatricForm label {
+    font-weight: 600;
+    margin-right: 8px;
+  }
+  #results-summary {
+    font-size: 1.1rem;
+    margin-top: 20px;
+    font-weight: 600;
+  }
+  #homeButton {
+    margin-top: 20px;
+  }
+  .topic-header {
+    margin-top: 20px;
+    font-size: 1.2rem;
+    color: #34495e;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 5px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- LEADERBOARD PAGE -->
+  <section id="leaderboardPage">
+    <h1>Danny Medical Genetics CBT</h1>
+    <h2>Leaderboard - Top Scorers</h2>
+    <ul id="leaderboard-list"></ul>
+
+    <h2>Start CBT</h2>
+    <form id="nameMatricForm" onsubmit="return startQuiz(event)">
+      <label for="nameInput">Name:</label>
+      <input type="text" id="nameInput" required placeholder="Enter your full name" />
+      <label for="matricInput">Matric Number:</label>
+      <input type="text" id="matricInput" required placeholder="Enter your matric number" />
+      <br />
+      <button type="submit">Start Quiz</button>
+    </form>
+  </section>
+
+  <!-- QUIZ PAGE -->
+  <section id="quizPage" class="hidden">
+    <h1>Medical Genetics CBT</h1>
+    <div id="timer">Time Left: 04:00</div>
+
+    <div id="questionContainer">
+      <div id="topicHeader" class="topic-header"></div>
+      <div id="questionText" class="question"></div>
+      <div id="options" class="options"></div>
+      <div id="explanation" class="explanation"></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button id="homeBtn">Home</button>
+      <button id="prevBtn">Previous</button>
+      <button id="nextBtn">Next</button>
+      <button id="submitBtn" disabled>Submit</button>
+    </div>
+  </section>
+
+  <!-- RESULTS PAGE -->
+  <section id="resultsPage" class="hidden">
+    <h1>Results</h1>
+    <div id="results-summary"></div>
+    <button id="backToHomeBtn">Back to Leaderboard</button>
+  </section>
+</div>
+
+<script>
+(() => {
+  // Topics & questions (example set, extend as needed)
+  // Each topic has 30 questions with 4 options: a, b, c, d
+  // Each question: { q: "question", options: [...], answer: 0-based correct index, explanation: "..." }
+  const topics = [
+    {
+      name: "Chromosomes",
+      questions: [
+        {q:"The primary constriction of a chromosome is the:", options:["Telomere","Centromere","Chromatid","Origin"], answer:1, explanation:"Centromere is the primary constriction where spindle fibers attach."},
+        {q:"Acrocentric chromosomes have centromere:", options:["Middle","Near one end","At end","Absent"], answer:1, explanation:"Acrocentric chromosomes have centromeres near one end."},
+        // ... add more up to 30
+      ]
+    },
+    {
+      name: "Chromatin",
+      questions: [
+        {q:"Euchromatin is:", options:["Inactive","Highly condensed","Transcriptionally active","Centromeric"], answer:2, explanation:"Euchromatin is transcriptionally active and less condensed."},
+        {q:"Constitutive heterochromatin is found at:", options:["Telomeres","Centromeres","Genes","Exons"], answer:1, explanation:"Constitutive heterochromatin is found mainly at centromeres."},
+        // ... add more up to 30
+      ]
+    },
+    {
+      name: "Mitosis & Meiosis",
+      questions: [
+        {q:"Crossing over occurs during:", options:["Prophase I","Metaphase I","Anaphase II","Telophase"], answer:0, explanation:"Crossing over occurs during Prophase I of meiosis."},
+        {q:"Meiosis results in:", options:["Diploid cells","Identical cells","Haploid cells","Polyploidy"], answer:2, explanation:"Meiosis results in haploid cells."},
+        // ... add more up to 30
+      ]
+    },
+    {
+      name: "Karyotype & Banding",
+      questions: [
+        {q:"Best stage for karyotyping:", options:["Interphase","Prophase","Metaphase","Anaphase"], answer:2, explanation:"Metaphase is best for karyotyping due to chromosome condensation."},
+        {q:"G-banding identifies:", options:["GC-rich regions","AT-rich regions","Centromeres","Telomeres"], answer:1, explanation:"G-banding highlights AT-rich regions."},
+        // ... add more up to 30
+      ]
+    },
+    {
+      name: "Numerical Chromosomal Abnormalities",
+      questions: [
+        {q:"Down syndrome is caused by:", options:["Deletion","Trisomy 21","Monosomy","Translocation"], answer:1, explanation:"Down syndrome is caused by trisomy of chromosome 21."},
+        {q:"Failure of chromosome separation is:", options:["Mutation","Crossing over","Nondisjunction","Deletion"], answer:2, explanation:"Nondisjunction causes failure of chromosome separation."},
+        // ... add more up to 30
+      ]
+    },
+    {
+      name: "Structural Chromosomal Abnormalities",
+      questions: [
+        {q:"Loss of chromosomal segment is:", options:["Duplication","Inversion","Deletion","Translocation"], answer:2, explanation:"Deletion is loss of a chromosome segment."},
+        {q:"Exchange between non-homologous chromosomes:", options:["Inversion","Deletion","Translocation","Ring"], answer:2, explanation:"Translocation is exchange between non-homologous chromosomes."},
+        // ... add more up to 30
+      ]
+    },
+    {
+      name: "Sex Chromosome Disorders",
+      questions: [
+        {q:"Turner syndrome karyotype:", options:["47,XXY","46,XX","45,X","47,XYY"], answer:2, explanation:"Turner syndrome has 45,X karyotype."},
+        {q:"Klinefelter syndrome:", options:["XO","XX","XXY","XYY"], answer:2, explanation:"Klinefelter syndrome is 47,XXY."},
+        // ... add more up to 30
+      ]
+    },
+    {
+      name: "Barr Body & Lyonization",
+      questions: [
+        {q:"Barr body represents:", options:["Active X","Inactive X","Y chromosome","Autosome"], answer:1, explanation:"Barr body is the inactive X chromosome."},
+        {q:"Number of Barr bodies in XXX female:", options:["0","1","2","3"], answer:2, explanation:"Barr bodies equal number of X chromosomes minus one."},
+        // ... add more up to 30
+      ]
+    }
+  ];
+
+  // Flatten all questions with topic info for navigation
+  const allQuestions = [];
+  topics.forEach(t => {
+    t.questions.forEach(q => allQuestions.push({...q, topic: t.name}));
+  });
+
+  // Current state
+  let currentIndex = 0;
+  let answers = Array(allQuestions.length).fill(null);
+  let timerInterval;
+  let timeLeft = 240; // 4 minutes in seconds
+
+  // DOM elements
+  const leaderboardPage = document.getElementById('leaderboardPage');
+  const quizPage = document.getElementById('quizPage');
+  const resultsPage = document.getElementById('resultsPage');
+  const leaderboardList = document.getElementById('leaderboard-list');
+  const nameInput = document.getElementById('nameInput');
+  const matricInput = document.getElementById('matricInput');
+  const timerEl = document.getElementById('timer');
+  const topicHeader = document.getElementById('topicHeader');
+  const questionText = document.getElementById('questionText');
+  const optionsDiv = document.getElementById('options');
+  const explanationDiv = document.getElementById('explanation');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const homeBtn = document.getElementById('homeBtn');
+  const resultsSummary = document.getElementById('results-summary');
+  const backToHomeBtn = document.getElementById('backToHomeBtn');
+
+  // Load leaderboard from localStorage
+  function loadLeaderboard() {
+    const board = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+    if(board.length === 0){
+      leaderboardList.innerHTML = '<li>No scores yet.</li>';
+      return;
+    }
+    leaderboardList.innerHTML = '';
+    board.forEach((entry, i) => {
+      leaderboardList.innerHTML += `<li>${i+1}. ${entry.name} (${entry.matric}) - Score: ${entry.score}</li>`;
+    });
+  }
+
+  // Save score to leaderboard
+  function saveScore(name, matric, score) {
+    let board = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+    board.push({name, matric, score});
+    board.sort((a,b) => b.score - a.score);
+    if(board.length > 10) board = board.slice(0,10);
+    localStorage.setItem('leaderboard', JSON.stringify(board));
+  }
+
+  // Show question by index
+  function showQuestion(i) {
+    currentIndex = i;
+    const q = allQuestions[i];
+    topicHeader.textContent = "Topic: " + q.topic;
+    questionText.textContent = (i+1) + ". " + q.q;
+    explanationDiv.textContent = '';
+    // Options
+    optionsDiv.innerHTML = '';
+    q.options.forEach((opt, idx) => {
+      const checked = answers[i] === idx ? 'checked' : '';
+      optionsDiv.innerHTML += `<label><input type="radio" name="option" value="${idx}" ${checked} /> ${opt}</label>`;
+    });
+    // Enable/disable navigation buttons
+    prevBtn.disabled = i === 0;
+    nextBtn.disabled = i === allQuestions.length - 1;
+    // Submit enabled only if all questions answered
+    submitBtn.disabled = answers.includes(null);
+  }
+
+  // Save selected answer
+  function saveAnswer() {
+    const selected = document.querySelector('input[name="option"]:checked');
+    if(selected) {
+      answers[currentIndex] = parseInt(selected.value);
+      submitBtn.disabled = answers.includes(null);
+    }
+  }
+
+  // Timer update
+  function updateTimer() {
+    const m = Math.floor(timeLeft / 60);
+    const s = timeLeft % 60;
+    timerEl.textContent = `Time Left: ${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    if(timeLeft <= 0) {
+      clearInterval(timerInterval);
+      alert("Time is up! The quiz will now be submitted.");
+      submitQuiz();
+    }
+    timeLeft--;
+  }
+
+  // Submit quiz
+  function submitQuiz() {
+    clearInterval(timerInterval);
+    // Calculate score & show explanations
+    let score = 0;
+    explanationDiv.innerHTML = ''; // Clear any explanation in quiz page
+    quizPage.querySelectorAll('.explanation').forEach(e => e.remove()); // remove old explanations if any
+
+    // For each question, add explanation below options
+    const optionsLabels = optionsDiv.querySelectorAll('label');
+    optionsLabels.forEach((label, idx) => {
+      label.style.fontWeight = 'normal';
+      label.style.color = 'black';
+    });
+
+    // Show explanation & correct/incorrect highlight
+    const q = allQuestions[currentIndex];
+    const correctIndex = q.answer;
+    optionsLabels.forEach((label, idx) => {
+      label.style.fontWeight = 'normal';
+      label.style.color = 'black';
+      label.querySelector('input').disabled = true;
+      if(idx === correctIndex) {
+        label.style.color = 'green';
+        label.style.fontWeight = 'bold';
+      }
+    });
+    explanationDiv.textContent = q.explanation;
+
+    // Calculate total score
+    for(let i=0; i<allQuestions.length; i++) {
+      if(answers[i] === allQuestions[i].answer) score++;
+    }
+
+    // Save score and info
+    saveScore(nameInput.value.trim(), matricInput.value.trim(), score);
+
+    // Show result page
+    leaderboardPage.classList.add('hidden');
+    quizPage.classList.add('hidden');
+    resultsPage.classList.remove('hidden');
+
+    resultsSummary.innerHTML = `<p><strong>${nameInput.value.trim()} (${matricInput.value.trim()})</strong>, your total score is <strong>${score} / ${allQuestions.length}</strong>.</p>
+    <p>You can review your answers by clicking Home and navigating through questions.</p>`;
+
+    loadLeaderboard();
+  }
+
+  // Event listeners
+  nextBtn.addEventListener('click', () => {
+    saveAnswer();
+    if(currentIndex < allQuestions.length - 1) {
+      showQuestion(currentIndex + 1);
+    }
+  });
+  prevBtn.addEventListener('click', () => {
+    saveAnswer();
+    if(currentIndex > 0) {
+      showQuestion(currentIndex - 1);
+    }
+  });
+  submitBtn.addEventListener('click', () => {
+    saveAnswer();
+    submitQuiz();
+  });
+  homeBtn.addEventListener('click', () => {
+    if(confirm("Are you sure you want to return to home? Your progress will be saved.")){
+      clearInterval(timerInterval);
+      leaderboardPage.classList.remove('hidden');
+      quizPage.classList.add('hidden');
+      resultsPage.classList.add('hidden');
+      loadLeaderboard();
+    }
+  });
+  backToHomeBtn.addEventListener('click', () => {
+    leaderboardPage.classList.remove('hidden');
+    quizPage.classList.add('hidden');
+    resultsPage.classList.add('hidden');
+    loadLeaderboard();
+  });
+
+  // Start quiz (on form submit)
+  window.startQuiz = function(event) {
+    event.preventDefault();
+    if(nameInput.value.trim() === "" || matricInput.value.trim() === "") {
+      alert("Please enter both name and matric number.");
+      return false;
+    }
+    leaderboardPage.classList.add('hidden');
+    quizPage.classList.remove('hidden');
+    resultsPage.classList.add('hidden');
+
+    // Reset state
+    answers.fill(null);
+    currentIndex = 0;
+    timeLeft = 240;
+    showQuestion(currentIndex);
+    timerEl.textContent = "Time Left: 04:00";
+    submitBtn.disabled = true;
+
+    if(timerInterval) clearInterval(timerInterval
